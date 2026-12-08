@@ -63,7 +63,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 <div class="stp" data-s="0"><p>Oʻyinni tanlang</p><div class="row"><button data-a="game" data-v="chess"><b>Shaxmat</b><small>2D va 3D, personajlar bilan</small></button><button data-a="game" data-v="ck"><b>Shashka</b><small>klassik, majburiy urish</small></button></div></div>
 <div class="stp" data-s="1" style="display:none"><p>Oʻyin turini tanlang</p><div class="row"><button data-a="dim" data-v="2"><b>2D</b><small>tepadan koʻrinish, qoʻlsiz</small></button><button data-a="dim" data-v="3"><b>3D</b><small>personajlar bilan</small></button></div><button class="bk" data-a="back" data-v="0">← Orqaga</button></div>
 <div class="stp" data-s="2" style="display:none"><p>Kim bilan oʻynaysiz?</p><div class="row"><button data-a="mode" data-v="two"><b>2 kishi</b><small>bir qurilmada</small></button><button data-a="mode" data-v="bot"><b>Bot bilan</b><small>bosqichma-bosqich</small></button></div><button class="bk" data-a="back" data-v="1">← Orqaga</button></div>
-<div class="stp" data-s="3" style="display:none"><p>Personajni tanlang — oʻyin uning koʻzidan koʻrinadi</p><div class="row"><button data-a="who" data-v="w"><b>Kostyumli yigit</b><small>Oq donalar · birinchi yuradi</small></button><button data-a="who" data-v="b"><b>Osiyolik yigit</b><small>Qora donalar</small></button></div><button class="bk" data-a="back" data-v="2">← Orqaga</button></div>
+<div class="stp" data-s="3" style="display:none"><p id="whoq">Qaysi donalar bilan boshlaysiz?</p><div class="row"><button data-a="who" data-v="w"><b>♔ Oq donalar</b><small id="wsw"></small></button><button data-a="who" data-v="b"><b>♚ Qora donalar</b><small id="wsb"></small></button></div><button class="bk" data-a="back" data-v="2">← Orqaga</button></div>
 <div class="stp" data-s="4" style="display:none"><p>Bosqichni tanlang</p><div id="lg"></div><button class="bk" data-a="back" data-v="5">← Orqaga</button></div>
 </div></div>
 <div id="ld">Modellar yuklanmoqda…</div>
@@ -271,7 +271,7 @@ function mkPerson(D,white){
   Hd.arm=by[hn('Arm')];Hd.fore=by[hn('ForeArm')];Hd.hand=by[hn('Hand')];Hd.shl=by[hn('Shoulder')];
   Hd.thb=[1,2,3].map(j=>by[hn('HandThumb'+j)]);Hd.thTip=by[hn('HandThumb4')];
   Hd.fb=FING.map(fn=>[1,2,3].map(j=>by[hn('Hand'+fn+j)]));Hd.tips=FING.map(fn=>by[hn('Hand'+fn+'4')]);
-  Object.assign(Hd,{t:V3(0,0,0),hd:0,tilt:.3,roll:0,g:.25,ix:.25,thc:.2,act:0,held:null,gh:0,pt:0,pa:V3(1,0,0),gp:V3(0,0,0),pinch:0,gw:0,shrug:0,tok:0,err:0,follow:null});
+  Object.assign(Hd,{t:V3(0,0,0),hd:0,tilt:.3,roll:0,g:.25,ix:.25,thc:.2,act:0,held:null,gh:0,pt:0,pa:V3(1,0,0),gp:V3(0,0,0),pinch:0,gw:0,web:0,shrug:0,tok:0,err:0,follow:null});
   P.H[k]=Hd}
  scene.add(o);return P}
 /* oʻrindiqdagi joylashuv: x,y(son balandligi),z, fz — oldinga qarash ishorasi */
@@ -296,7 +296,9 @@ function fingers(H){
  H.tips[H.pinch?1:0].getWorldPosition(_d);H.thTip.getWorldPosition(_e);
  if(H.gw>.01){_c.copy(_e).sub(_d);const L=_c.length();if(L>1e-4){_c.multiplyScalar(H.gw/L).add(_d);_e.lerp(_c,clamp(H.thc,0,1))}}else _e.lerp(_d,clamp(H.thc,0,1));
  if(H.thc>.03)for(let it=0;it<2;it++)for(let j=2;j>=0;j--)aim(H.thb[j],H.thTip,_e,.8)}
-function gripPoint(H,out){H.thTip.getWorldPosition(_a);H.tips[H.pinch?1:0].getWorldPosition(_b);return out.copy(_a).add(_b).multiplyScalar(.5)}
+function gripPoint(H,out){H.thTip.getWorldPosition(_a);H.tips[H.pinch?1:0].getWorldPosition(_b);out.copy(_a).add(_b).multiplyScalar(.5);
+ if(H.web>.001){H.fb[0][0].getWorldPosition(_a);H.thb[1].getWorldPosition(_b);_a.add(_b).multiplyScalar(.5);out.lerp(_a,Math.min(H.web,1))}   // web: bosh/koʻrsatkich barmoq oraligʻi (qoʻl siqish uchun)
+ return out}
 /* ikki suyakli IK: bilak nuqtasi wt ga */
 const _s1=V3(0,0,0),_s2=V3(0,0,0),_s3=V3(0,0,0),_s4=V3(0,0,0),_q6=Q4();
 function ik2(H,wt){const P=H.P,A=H.arm,E=H.fore,Hn=H.hand,a=P.la,b=P.lb;A.getWorldPosition(_s1);_s2.copy(wt).sub(_s1);let d=_s2.length();if(d<1e-6){_s2.copy(P.F);d=1}_s2.multiplyScalar(1/d);d=clamp(d,Math.abs(a-b)+.05,a+b-.02);
@@ -318,7 +320,7 @@ function solveP(P,time){
  const by=P.by,F=P.F,Rt=P.Rt;
  for(const sd of['Left','Right']){const sg=sd==='Right'?1:-1;                  // oʻtirgan oyoqlar
   by[sd+'UpLeg'].getWorldPosition(_a);const st=P.stand,sw=Math.sin(P.wph+(sg>0?0:Math.PI))*P.walk;_d.copy(_a).addScaledVector(F,(1-st)+sw*.5*st).addScaledVector(Rt,sg*.1).addScaledVector(DN,st);aim(by[sd+'UpLeg'],by[sd+'Leg'],_d);
-  by[sd+'Leg'].getWorldPosition(_a);_d.copy(_a).addScaledVector(DN,1).addScaledVector(F,-.04-st*.5*Math.max(0,-sw));aim(by[sd+'Leg'],by[sd+'Foot'],_d)}
+  const cs=Math.cos(P.wph+(sg>0?0:Math.PI))*P.walk;by[sd+'Leg'].getWorldPosition(_a);_d.copy(_a).addScaledVector(DN,1).addScaledVector(F,-.04-st*.75*Math.max(0,cs));aim(by[sd+'Leg'],by[sd+'Foot'],_d)}
  // yetib borish uchun tana egilishi / surilish
  let need=0,twist=0,side=0,ws=0;
  for(const k of['L','R']){const H=P.H[k];if(H.act<.02)continue;H.arm.getWorldPosition(_a);_b.copy(H.t).sub(_a);
@@ -345,7 +347,7 @@ function holdPiece(H){const w=H.held;gripPoint(H,H.gp);
 
 /* ===== Harakatlar kutubxonasi: yurish, yutish, oʻylash, gʻalaba ===== */
 const EZ={io:k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,out:k=>1-(1-k)*(1-k),in:k=>k*k,lin:k=>k};
-const KEYS=['hd','tilt','roll','g','ix','thc','act','pt','shrug','fa','gw'];
+const KEYS=['hd','tilt','roll','g','ix','thc','act','pt','shrug','fa','gw','web'];
 const rnd=(a,b)=>a+Math.random()*(b-a),pickW=o=>{let t=0;for(const k in o)t+=o[k];let r=Math.random()*t;for(const k in o){r-=o[k];if(r<=0)return k}return Object.keys(o)[0]};
 let persons=[],dirW=1;
 /* qoʻlni (nishon nuqta + holat parametrlari) tween qilish */
@@ -354,7 +356,7 @@ function hm(H,to,dur,o={}){const a=H.t.clone(),s0={};KEYS.forEach(k=>s0[k]=H[k]|
   for(const q of KEYS)if(o[q]!==undefined)H[q]=s0[q]+(o[q]-s0[q])*k;o.on&&o.on(k)},r,o.ease))}
 const look=(P,v,dy=0)=>{P.lkT.set(v.x,v.y+dy,v.z)},lookBoard=P=>P.lkT.set(G.cx,G.y0+.4,G.cz);
 const restPos=H=>V3(G.cx,G.y0+.28,G.cz).addScaledVector(H.P.F,-4.95).addScaledVector(H.P.Rt,H.sg*3.5);
-const REST=H=>({act:0,hd:-H.sg*1.0,tilt:.1,roll:0,g:.3,ix:.3,thc:.2,pt:0,shrug:0,fa:0,gw:0});
+const REST=H=>({act:0,hd:-H.sg*1.0,tilt:.1,roll:0,g:.3,ix:.3,thc:.2,pt:0,shrug:0,fa:0,gw:0,web:0});
 async function retract(H,dur=.6){H.held=null;const r=restPos(H),hy=G.y0+MAXH+1.2;
  if(H.act>.3&&Math.hypot(H.t.x-r.x,H.t.z-r.z)>1.5){await hm(H,V3(H.t.x,Math.max(H.t.y,hy),H.t.z),.2);await hm(H,V3(r.x,hy,r.z),.35)}
  return hm(H,r,dur*.6,REST(H))}
@@ -366,7 +368,7 @@ function hdPerp(P,fd){const p=V3(0,0,0).crossVectors(UP,fd);if(p.dot(P.F)<0)p.ne
 /* qaysi qoʻl bilan: nuqtaning yon tomoniga qarab */
 function pickArm(P,x,z){const lat=(x-G.cx)*P.Rt.x+(z-G.cz)*P.Rt.z;return P.H[Math.abs(lat)<1.3?(Math.random()<.75?'R':'L'):(lat>0?'R':'L')]}
 const other=H=>H.P.H[H.k==='R'?'L':'R'];
-const canReach=(P,x,z)=>Math.hypot(x-P.base.x,z-P.base.z)<11.2;
+const canReach=(P,x,z)=>Math.hypot(x-P.base.x,z-P.base.z)<12.2;
 /* donani qoʻl bilan olish */
 async function grab(H,w,o={}){const u=w.userData,P=H.P,gh=u.h*(o.claw?.62:.78),hi=MAXH+.6,x=w.position.x,z=w.position.z,Y=G.y0,f=o.fast;
  H.gh=gh;H.pinch=o.claw?1:0;look(P,w.position,.6);
@@ -386,12 +388,12 @@ async function moveTo(H,w,dx,dz,sty,sound){
  const u=w.userData,Y=G.y0,hi=MAXH+.6,px=w.position.x,pz=w.position.z,d=Math.hypot(dx-px,dz-pz),P=H.P;
  if(sty==='slide'&&blocked(w,dx,dz))sty='arc';
  if(sty==='hover')await hesitate(H,w);
- await grab(H,w,{claw:sty==='claw',fast:sty==='claw',wobble:sty==='arc'&&Math.random()<.3});
+ await grab(H,w,{claw:sty==='claw',fast:sty==='claw',wobble:false});
  const gh=H.gh,hd2=hdFor(H,dx,dz),dir=V3(dx-px,0,dz-pz);if(dir.lengthSq()>1e-6)dir.normalize();const pa=V3(0,0,0).crossVectors(UP,dir);
  look(P,V3(dx,Y,dz),.6);
  if(sty==='slide'){await hm(H,V3(px,Y+gh+.1,pz),.15);await hm(H,V3(dx,Y+gh,dz),.3+.11*d,{hd:hd2,tilt:.8,on:k=>{if(k>.05&&k<.1)snd('roll',.4)}})}
  else{const hop=u.type==='Knight';await hm(H,V3(px,Y+gh+hi,pz),.3);snd('whoosh');
-  await hm(H,V3(dx,Y+gh+hi,dz),.35+.07*d,{hd:hd2,arc:hop?1.1:.3,pt:.18,pa,tilt:.8});await hm(H,V3(dx,Y+gh,dz),sty==='claw'?.18:.3,{pt:0,tilt:.95})}
+  await hm(H,V3(dx,Y+gh+hi,dz),.35+.07*d,{hd:hd2,arc:hop?1.1:.3,pt:0,pa,tilt:.8});await hm(H,V3(dx,Y+gh,dz),sty==='claw'?.18:.3,{pt:0,tilt:.95})}
  await release(H,w,dx,dz,sound);await hm(H,V3(dx,Y+gh+hi*.6,dz),.25)}
 /* yutilgan dona parvozi (aylanib, sakrab, joyiga tushadi) */
 function fly(v,sx,sz,o={}){const u=v.userData,Y=G.y0,x0=v.position.x,z0=v.position.z,d=Math.hypot(sx-x0,sz-z0),h=o.h||2.7+.12*d,dur=o.dur||.7+.05*d,dir=V3(sx-x0,0,sz-z0).normalize(),ax=V3(0,0,0).crossVectors(UP,dir),tn=o.turns===undefined?1:o.turns,hh=u.h/2,tmp=V3(0,0,0),y0=Math.max(v.position.y,Y);
@@ -429,7 +431,7 @@ async function capFlick(H,w,v,tx,tz,sl,sty){            // barmoq bilan chertib 
 async function capTidy(H,w,v,tx,tz,sl,sty){            // avval yutilgan donani olib qoʻyadi, soʻng yuradi
  const Y=G.y0,hi=MAXH+.6,P=H.P,Hv=canReach(P,sl[0],sl[1])?pickArm(P,sl[0],sl[1]):H;await grab(Hv,v,{fast:true});const g=Hv.gh;await hm(Hv,V3(v.position.x,Y+g+hi,v.position.z),.3);
  if(canReach(P,sl[0],sl[1])){await hm(Hv,V3(sl[0],Y+g+hi,sl[1]),.5,{arc:.3});await hm(Hv,V3(sl[0],Y+g,sl[1]),.28);await release(Hv,v,sl[0],sl[1],'put')}
- else{Hv.held=null;Hv.pt=0;snd('whoosh');const f=fly(v,sl[0],sl[1],{h:3.2});await hm(Hv,null,.14,{g:.1,ix:.1,thc:0});await f}
+ else{Hv.held=null;Hv.pt=0;snd('whoosh');const f=fly(v,sl[0],sl[1],{h:1.6,turns:0});await hm(Hv,null,.14,{g:.1,ix:.1,thc:0});await f}
  if(Hv!==H)retract(Hv);await moveTo(H,w,tx,tz,sty,'cap')}
 /* oʻylash: qoʻl iyakda */
 const chinFollow=H=>{const P=H.P;_c.copy(P.chinL);P.fw.localToWorld(_c);H.t.lerpVectors(H.t0,_c,H.fa)};
@@ -472,19 +474,19 @@ function fallStep(f,dt){const w=f.w;
  const c=Math.cos(f.th);w.position.set(f.B.x+f.d.x*f.rad*(1-c),f.B.y+f.rad*Math.sin(f.th),f.B.z+f.d.z*f.rad*(1-c));
  w.quaternion.setFromAxisAngle(f.a,f.th).multiply(qb.setFromAxisAngle(V3(0,1,0),f.roll))}
 /* ===== Yutilgan donalar joyi: yutgan oʻyinchi tomonda ===== */
-const tray=w=>{const wh=w.userData.white,n=trayN[wh?'W':'B']++;return[G.cx+(wh?-1:1)*(5.75+(n&1)*1.05),G.cz+dirW*(wh?((n>>1)-3.5):(3.5-(n>>1)))]};
+const tray=w=>{const wh=w.userData.white,n=trayN[wh?'W':'B']++;return[G.cx+(wh?-1:1)*(5.5+(n&1)*1),G.cz+dirW*(wh?(-3.9+(n>>1)*.8):(3.9-(n>>1)*.8))]};
 let watch=null;
-const CAPW=[{strike:.34,smash:.14,tidy:.2,two:.14,flick:.12,sweep:.06},{two:.26,flick:.2,sweep:.2,strike:.14,smash:.1,tidy:.1}];
+const CAPW=[{tidy:1},{tidy:1}];
 const MOVW=[{arc:.5,slide:.18,claw:.17,hover:.15},{slide:.38,arc:.28,claw:.12,hover:.22}];
-async function finale(P,lc){
- const L=persons[lc==='w'?0:1],ks=s.b.indexOf(lc==='w'?'K':'k'),kw=at[ks],H=P.H.R,Y=G.y0,hk=kw.userData.h,gh=hk*.6,kx=kw.position.x,kz=kw.position.z,fd=P.F.clone();let hit=false;
+async function finale(P0,lc){
+ const L=persons[lc==='w'?0:1],ks=s.b.indexOf(lc==='w'?'K':'k'),kw=at[ks],P=canReach(L,kw.position.x,kw.position.z)?L:P0,H=P.H.R,Y=G.y0,hk=kw.userData.h,gh=hk*.6,kx=kw.position.x,kz=kw.position.z,fd=P.F.clone();let hit=false;
  P.busy=1;look(P,kw.position,.8);
  const pre=V3(kx,Y+gh+.4,kz).addScaledVector(fd,-2.6);
  await hm(H,V3(pre.x,Y+hk+2,pre.z),.8,{act:1,hd:hdFor(H,kx,kz),tilt:.3,roll:0,g:.05,ix:.05,thc:0,pinch:0,shrug:.3,pt:0});
  await hm(H,pre,.35);snd('whoosh',.3);
  await hm(H,V3(kx,Y+gh,kz).addScaledVector(fd,.7),.22,{ease:EZ.in,on:k=>{if(!hit&&k>.62){hit=true;snd('hit');kw.userData.mv=1;knock(kw,fd.clone()).then(()=>snd('win'))}}});
  await hm(H,V3(kx,Y+gh+1.2,kz).addScaledVector(fd,1.4),.3);await wait(700);
- await retract(H);P.busy=0;await Promise.all([cheer(P),slump(L)])}
+ await retract(H);P.busy=0;await Promise.all([cheer(P0),slump(L)])}
 /* ===== Oʻyin jarayoni ===== */
 const status=t=>ST.textContent=t;
 const dead=b=>{const p=b.filter(c=>c&&c.toLowerCase()!=='k').map(c=>c.toLowerCase());return!p.length||(p.length===1&&'nb'.includes(p[0]))};
@@ -506,8 +508,8 @@ async function play(m){
  if(mode2d){await anim2D(m,w,cap,rk,rt,p)}else{
  P.busy=1;await Promise.all([thinkOff(P),thinkOff(opp)]);
  const H=pickArm(P,(px+p[0])/2,(pz+p[1])/2);watch=w;
- const ms=w.userData.type==='Knight'?pickW({arc:.7,hover:.3}):pickW(MOVW[pi]);
- if(cap){const sl=tray(cap),cs=pickW(m.ep?{tidy:.5,flick:.3,sweep:.2}:CAPW[pi]);
+ const ms='arc';
+ if(cap){const sl=tray(cap),cs='tidy';
   if(cs==='strike'||cs==='smash')await capStrike(H,w,cap,p[0],p[1],sl,cs==='smash');
   else if(cs==='two')await capTwo(H,w,cap,p[0],p[1],sl);
   else if(cs==='tidy')await capTidy(H,w,cap,p[0],p[1],sl,ms);
@@ -560,11 +562,27 @@ function anim2D(m,w,cap,rk,rt,p){
   if(rk){const q=pos(rt);jobs.push(hop(rk,q[0],q[1],1.4))}
   await Promise.all(jobs)})()}
 const HEADM=['AvatarHead','AvatarEyelashes','AvatarLeftEyeball','AvatarRightEyeball','AvatarTeethLower','AvatarTeethUpper','haircut'];
-function hideHead(P,h){P.rig.traverse(o=>{if(o.isSkinnedMesh&&HEADM.includes(o.name)){o.material.colorWrite=!h;o.material.depthWrite=!h}})}
+/* Birinchi shaxs koʻrinishi: oʻz tanasining tana/yelka/yelkasi/oyoqlari yashiriladi, faqat bilak (ForeArm) va panja (Hand) qoladi.
+   Soya esa toʻliq tana bilan tushaveradi. Yuqori qismini ham koʻrsatish uchun FPKEEP ga |Arm qoʻshing. */
+const FPKEEP=/Arm|Hand/,FPNEAR=1.5;
+function fpPrep(o,h){
+ if(!o.userData.fpU){
+  const g=o.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;if(!si||!sw)return;
+  const keep=o.skeleton.bones.map(b=>FPKEEP.test(b.name)),a=new Float32Array(si.count),I=['getX','getY','getZ','getW'];
+  for(let i=0;i<si.count;i++){let w=0;for(const f of I)if(!keep[si[f](i)])w+=sw[f](i);a[i]=w}
+  g.setAttribute('fpHide',new THREE.BufferAttribute(a,1));
+  const u={value:0},m=o.material;o.userData.fpU=u;
+  m.onBeforeCompile=sh=>{sh.uniforms.fpOn=u;
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fpHide;\nvarying float vFpH;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFpH=fpHide;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFpH;\nuniform float fpOn;').replace('void main() {','void main() {\n if(fpOn>.5&&(vFpH>.5||vViewPosition.z<'+FPNEAR.toFixed(2)+'))discard;')};
+  m.customProgramCacheKey=()=>'fpbody';m.needsUpdate=true}
+ o.userData.fpU.value=h?1:0}
+function hideHead(P,h){P.rig.traverse(o=>{if(!o.isSkinnedMesh)return;if(HEADM.includes(o.name)){o.material.colorWrite=!h;o.material.depthWrite=!h}
+ else if(o.name==='outfit'||o.name==='AvatarBody')fpPrep(o,h)})}
 function setView2D(){
  const asp=camera.aspect||1,t=Math.tan(18*Math.PI/180),d=Math.max(6.8/t,6.8/(t*Math.min(asp,1.6)));
  camera.fov=36;camera.updateProjectionMatrix();
- controls.target.set(G.cx,G.y0,G.cz);camera.position.set(G.cx,G.y0+d*.97,G.cz+dirW*d*.24);controls.minDistance=8;controls.maxDistance=60;controls.update()}
+ controls.target.set(G.cx,G.y0,G.cz);camera.position.set(G.cx,G.y0+d*.97,G.cz+((MC.bot&&MC.who==='b')?-1:1)*dirW*d*.24);controls.minDistance=8;controls.maxDistance=60;controls.update()}
 const _fp=V3(0,0,0),_fd=V3(0,0,0),_ft=V3(0,0,0),_fe=V3(0,0,0),_fq=Q4();let fpInit=false;
 function fpCam(){
  const P=viewP,F=P.F0;
@@ -587,27 +605,36 @@ function hangFollow(H){const P=H.P;H.arm.getWorldPosition(_c);const sw=Math.sin(
  H.t.copy(_c).addScaledVector(DN,P.la+P.lb+.8).addScaledVector(P.Rt,H.sg*1.3).addScaledVector(P.F,sw*1.8);
  H.act=0;H.hd=H.sg*Math.PI/2;H.tilt=1.45;H.roll=0;H.g=.35;H.ix=.35;H.thc=.3;H.shrug=0;H.gw=0}
 async function walkIn(P,id,delay){
- const yw=Math.atan2(P.F0.z,P.F0.x),A=-4.6,D=16,lk=()=>{P.lkT.copy(P.o.position).addScaledVector(P.F,8);P.lkT.y=P.o.position.y+6.5};
+ const yw=Math.atan2(P.F0.z,P.F0.x),A=-4.6,D=26,lk=()=>{P.lkT.copy(P.o.position).addScaledVector(P.F,8);P.lkT.y=P.o.position.y+6.5};
  P.walkOn=true;P.stand=1;P.yaw=yw;P.walk=0;P.off.set(A-D,0,0);P.busy=1;for(const k of['L','R'])P.H[k].follow=hangFollow;
  await wait(delay);if(id!==introId)return;
- await tw2(3.8,k=>{P.off.x=A-D+D*k;P.wph=k*3.8*7;P.walk=Math.min(1,k*10,(1-k)*8);lk()},EZ.lin);if(id!==introId)return;
+ await tw2(4.2,k=>{P.off.x=A-D+D*k;P.wph=k*13.6;P.walk=Math.min(1,k*8,(1-k)*6);lk()},EZ.lin);if(id!==introId)return;
  P.walk=0;lookBoard(P);
- await tw2(.7,k=>{P.yaw=yw*(1-k)},EZ.io);await wait(250);if(id!==introId)return;
- await tw2(1.3,k=>{P.stand=1-k;P.off.x=A*(1-k)},EZ.io);if(id!==introId)return;
+ await tw2(.9,k=>{P.yaw=yw*(1-k)},EZ.io);await wait(300);if(id!==introId)return;
+ const wp0=P.wph;await tw2(1.5,k=>{P.stand=1-EZ.io(k);P.off.x=A*(1-EZ.io(k));P.walk=.45*Math.sin(Math.PI*Math.min(1,k*1.6));P.wph=wp0+k*6},EZ.lin);P.walk=0;if(id!==introId)return;
  for(const k of['L','R'])P.H[k].follow=null;P.walkOn=false;P.stand=0;P.off.set(0,0,0);P.yaw=0;
  await Promise.all([P.H.L,P.H.R].map(H=>hm(H,restPos(H),.8,REST(H))))}
 async function handshake(){
  if(mode2d||persons.length<2)return;
  for(const P of persons){P.busy=1;P.mood=0;P.think=0;for(const k of['L','R'])P.H[k].follow=null}
  await Promise.all(persons.flatMap(P=>[retract(P.H.L),retract(P.H.R)]));
- const c=V3(G.cx,G.y0+MAXH+1.3,G.cz);
- persons.forEach((P,i)=>persons[1-i].by.Head.getWorldPosition(P.lkT));
- await Promise.all(persons.map(P=>hm(P.H.R,c.clone().addScaledVector(P.F,-.45),1,{act:1,hd:0,tilt:.1,roll:-Math.PI/2,g:.2,ix:.2,thc:.15,shrug:0,pt:0,gw:0,pinch:0})));
- await Promise.all(persons.map(P=>hm(P.H.R,null,.25,{g:.7,ix:.65,thc:.9})));snd('put',.5);
- const by=persons.map(P=>P.H.R.t.y);
- await tw2(1.6,k=>{const o=Math.sin(k*Math.PI*7)*.35*Math.sin(k*Math.PI);persons.forEach((P,i)=>P.H.R.t.y=by[i]+o)},EZ.lin);
- await Promise.all(persons.map(P=>hm(P.H.R,null,.25,{g:.2,ix:.2,thc:.15})));
- await Promise.all(persons.map(P=>retract(P.H.R)));
+ /* Sozlash: HEIGHT — qoʻl siqish balandligi, SIDE — ikki panja orasidagi yon masofa (palma-palma),
+    DEPTH — panjalar bir-biriga qancha kirishi (kattaroq = chuqurroq), FAR — yaqinlashishni boshlash masofasi */
+ const HEIGHT=1.6,SIDE=.34,DEPTH=.1,FAR=3.6;
+  const c=V3(G.cx,G.y0+MAXH+HEIGHT,G.cz),spot=(P,s)=>c.clone().addScaledVector(P.F,s).addScaledVector(P.Rt,SIDE);
+  persons.forEach((P,i)=>persons[1-i].by.Head.getWorldPosition(P.lkT));
+  /* ochiq qoʻl: bosh barmoq tepada, kaft ichkariga, barmoqlar oldinga */
+  const open={act:1,hd:0,tilt:-.05,roll:-Math.PI/2,g:.1,ix:.08,thc:0,shrug:0,pt:0,gw:0,pinch:0,web:1};
+  await Promise.all(persons.map(P=>{const H=P.H.R;return hm(H,V3(H.t.x,c.y,H.t.z),.5,open)}));      // qoʻl koʻtariladi
+  await Promise.all(persons.map(P=>hm(P.H.R,spot(P,-FAR),.8,{ease:EZ.io})));                        // qoʻl choʻziladi
+  await wait(150);
+  await Promise.all(persons.map(P=>hm(P.H.R,spot(P,-DEPTH),.55,{g:.25,ix:.2,thc:.1,ease:EZ.io})));  // panjalar uchrashadi
+  await Promise.all(persons.map(P=>hm(P.H.R,null,.35,{g:.62,ix:.6,thc:.55})));snd('put',.5);          // mahkam ushlaydi
+  const by=persons.map(P=>P.H.R.t.y);
+  await tw2(1.6,k=>{const o=Math.sin(k*Math.PI*6)*.32*Math.sin(k*Math.PI);persons.forEach((P,i)=>P.H.R.t.y=by[i]+o)},EZ.lin);   // 3 marta silkitadi
+  await Promise.all(persons.map(P=>hm(P.H.R,null,.35,{g:.2,ix:.15,thc:.05})));                        // qoʻyib yuboradi
+  await Promise.all(persons.map(P=>hm(P.H.R,spot(P,-FAR),.6,{g:.12,ix:.1,thc:0,ease:EZ.io})));
+  await Promise.all(persons.map(P=>retract(P.H.R)));
  for(const P of persons){P.busy=0;lookBoard(P)}}
 async function intro(){const id=++introId;camBlend=0;fpInit=false;if(viewP)hideHead(viewP,false);
  await Promise.all([walkIn(persons[0],id,0),walkIn(persons[1],id,900)]);if(id!==introId)return false;
@@ -631,7 +658,7 @@ const NL=10,CHL=[[1,600],[1,300],[1,120],[2,200],[2,90],[2,30],[3,80],[3,30],[3,
 const MC={g:'chess',d2:false,bot:false,who:'w',lv:1};
 let PR={chess:[],ck:[]};try{const o=JSON.parse(localStorage.getItem('shx_pr')||'{}');if(o.chess)PR.chess=o.chess;if(o.ck)PR.ck=o.ck}catch(e){}
 const svP=()=>{try{localStorage.setItem('shx_pr',JSON.stringify(PR))}catch(e){}},stars=(g,i)=>PR[g][i]||0,isOpen=(g,i)=>i===0||stars(g,i-1)>0;
-function menuStep(n){for(const e of document.querySelectorAll('#menu .stp'))e.style.display=e.dataset.s==n?'':'none';$('mh').textContent=n==0?'Oʻyinlar':MC.g==='ck'?'Shashka':'Shaxmat';if(n==4)levels()}
+function menuStep(n){for(const e of document.querySelectorAll('#menu .stp'))e.style.display=e.dataset.s==n?'':'none';$('mh').textContent=n==0?'Oʻyinlar':MC.g==='ck'?'Shashka':'Shaxmat';if(n==3){const d=MC.d2;$('whoq').textContent=d?'Qaysi donalar bilan boshlaysiz?':'Qaysi donalar bilan oʻynaysiz? Oʻyin shu personajning koʻzidan koʻrinadi';$('wsw').textContent=d?'Siz birinchi yurasiz':'Birinchi yurish · kostyumli yigit';$('wsb').textContent=d?'Kompyuter birinchi yuradi':'Ikkinchi yurish · osiyolik yigit'}if(n==4)levels()}
 function levels(){const g=MC.g;$('lg').innerHTML=Array.from({length:NL},(_,i)=>{const o=isOpen(g,i),s=stars(g,i);return `<button data-a="lv" data-v="${i+1}"${o?'':' disabled'}><b>${o?i+1:'🔒'}</b><small>${'★'.repeat(s)+'☆'.repeat(3-s)}</small></button>`}).join('')}
 function lockLand(){try{if(!matchMedia('(pointer:coarse)').matches)return;const d=document.documentElement,f=d.requestFullscreen?d.requestFullscreen():Promise.resolve();Promise.resolve(f).catch(()=>{}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}})}catch(e){}}
 const go=()=>{lockLand();MC.g==='ck'?startChecker(MC):startGame(MC)};
@@ -639,10 +666,10 @@ function showMenu(){started=false;$('end').style.display='none';menuStep(0);$('m
 $('menu').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ac();const a=b.dataset.a,v=b.dataset.v;
  if(a==='game'){MC.g=v;MC.d2=v==='ck';menuStep(v==='ck'?2:1)}
  else if(a==='dim'){MC.d2=v==='2';menuStep(2)}
- else if(a==='mode'){MC.bot=v==='bot';if(MC.g==='chess'&&!MC.d2)menuStep(3);else{MC.who='w';MC.bot?menuStep(4):go()}}
+ else if(a==='mode'){MC.bot=v==='bot';if(MC.g==='chess'&&(!MC.d2||MC.bot))menuStep(3);else{MC.who='w';MC.bot?menuStep(4):go()}}
  else if(a==='who'){MC.who=v;MC.bot?menuStep(4):go()}
  else if(a==='lv'){MC.lv=+v;go()}
- else if(a==='back'){let n=+v;if(n===1&&MC.g==='ck')n=0;if(n===5)n=MC.g==='chess'&&!MC.d2?3:2;menuStep(n)}};
+ else if(a==='back'){let n=+v;if(n===1&&MC.g==='ck')n=0;if(n===5)n=MC.g==='chess'?3:2;menuStep(n)}};
 $('bm').onclick=showMenu;
 function restart(){if(ckOn){if(ckS&&(!ckS.busy||ckS.over))startChecker(MC)}else if(started&&(!busy||over))startGame(MC)}
 /* ---- oʻyin tugashi ---- */
