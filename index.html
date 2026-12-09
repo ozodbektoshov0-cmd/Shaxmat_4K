@@ -914,7 +914,7 @@ function k3geo(){if(k3Geo)return k3Geo;const r=fflate.gunzipSync(U8(SHD)),b=r.bu
 function k3mk(col){if(!k3mW){const mt=(c,r,m)=>new THREE.MeshPhysicalMaterial({color:c,roughness:r,metalness:m,clearcoat:.8,clearcoatRoughness:.15,envMapIntensity:.55,side:THREE.DoubleSide});k3mW=mt(0xe6dcc0,.35,0);k3mB=mt(0x16161c,.28,.2)}
  const geo=k3geo(),mat=col==='w'?k3mW:k3mB,g=new THREE.Group(),a=new THREE.Mesh(geo,mat),b=new THREE.Mesh(geo,mat);a.castShadow=a.receiveShadow=b.castShadow=b.receiveShadow=true;b.position.y=K3H;b.visible=false;g.add(a,b);
  g.userData={col,white:col==='w',type:'Checker',king:false,h:K3H,wd:K3W,y0:G.y0,mv:0};return g}
-function k3setKing(g,k){g.userData.king=k;g.children[1].visible=k;g.children[1].position.y=K3H;g.userData.h=(k?2:1)*K3H}
+function k3setKing(g,k){const a=g.children[0];g.userData.king=k;g.children[1].visible=false;a.rotation.x=k?Math.PI:0;a.position.y=k?K3H:0;g.userData.h=K3H}
 const k3tray=v=>{const wh=v.userData.white,n=k3tr[wh?'w':'b']++;return[G.cx+(wh?-1:1)*(5.75+(n&1)*.95),G.cz+dirW*(wh?-1:1)*(3.9-(n>>1)*.95)]};
 function k3Clear(){for(const g of k3all)scene.remove(g)}
 function k3Sync(b){k3Clear();if(!k3all.length)for(let i=0;i<12;i++)k3all.push(k3mk('w'),k3mk('b'));
@@ -959,7 +959,7 @@ async function k3Play(m){const G0=ckS,id=gid;G0.busy=true;ckSel=[];hintM=null;k3
   await release(H,el,pt[0],pt[1],'put');await hm(H,V3(pt[0],Y+gh+1.2,pt[1]),.25);if(id!==gid)return;
   for(const v of caps){await k3Take(P,v);if(id!==gid)return}}
  watch=null;
- if(m.king&&!wasK){k3setKing(el,true);const c=el.children[1];snd('check');await tw2(.35,k=>c.position.y=K3H+(1-k)*1.4,EZ.in)}
+ if(m.king&&!wasK){el.userData.king=true;const a=el.children[0];snd('check');await tw2(.6,k=>{a.rotation.x=Math.PI*k;a.position.y=K3H*k+Math.sin(Math.PI*k)*.7},EZ.io||(k=>k));k3setKing(el,true)}
  await Promise.all([retract(P.H.R),retract(P.H.L)]);P.busy=0;lookBoard(P);if(id!==gid)return;
  await ckAfter(G0,m,side,wasK,prevB,id)}
 let k3d=null;
