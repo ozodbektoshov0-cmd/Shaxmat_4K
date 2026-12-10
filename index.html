@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="uz"><head><meta charset="utf-8"><title>Shaxmat 4K</title>
+<meta name="claude:search" content="Shaxmat va shashka oʻyini: 2D tepadan koʻrinish va personajlar bilan 3D, oq yoki qora donani tanlash, kompyuterga qarshi bosqichlar. Onlayn rejimda xona kodi bilan ikki qurilmadan qoʻshilib oʻynaladi. Qorongʻi, oltin rangli taxta.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--gold:#d8b765;--ink:#f3ead7}
@@ -87,10 +88,12 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 <div id="menu"><div id="mp"><h1 id="mh">Oʻyinlar</h1>
 <div class="stp" data-s="0"><p>Oʻyinni tanlang</p><div class="row"><button data-a="game" data-v="chess"><b>Shaxmat</b><small>2D va 3D, personajlar bilan</small></button><button data-a="game" data-v="ck"><b>Shashka</b><small>2D va 3D, majburiy urish</small></button></div></div>
 <div class="stp" data-s="1" style="display:none"><p>Oʻyin turini tanlang</p><div class="row"><button data-a="dim" data-v="2"><b>2D</b><small>tepadan koʻrinish, qoʻlsiz</small></button><button data-a="dim" data-v="3"><b>3D</b><small>personajlar bilan</small></button></div><button class="bk" data-a="back" data-v="0">← Orqaga</button></div>
-<div class="stp" data-s="2" style="display:none"><p>Kim bilan oʻynaysiz?</p><div class="row"><button data-a="mode" data-v="two"><b>2 kishi</b><small>bir qurilmada</small></button><button data-a="mode" data-v="bot"><b>Bot bilan</b><small>bosqichma-bosqich</small></button></div><button class="bk" data-a="back" data-v="1">← Orqaga</button></div>
+<div class="stp" data-s="2" style="display:none"><p>Kim bilan oʻynaysiz?</p><div class="row"><button data-a="mode" data-v="two"><b>2 kishi</b><small>bir qurilmada</small></button><button data-a="mode" data-v="bot"><b>Bot bilan</b><small>bosqichma-bosqich</small></button><button data-a="mode" data-v="online"><b>Onlayn</b><small>2 qurilmadan, xona kodi bilan</small></button></div><button class="bk" data-a="back" data-v="1">← Orqaga</button></div>
 <div class="stp" data-s="3" style="display:none"><p id="whoq">Qaysi donalar bilan boshlaysiz?</p><div class="row"><button data-a="who" data-v="w"><b>♔ Oq donalar</b><small id="wsw"></small></button><button data-a="who" data-v="b"><b>♚ Qora donalar</b><small id="wsb"></small></button></div><button class="bk" data-a="back" data-v="2">← Orqaga</button></div>
 <div class="stp" data-s="4" style="display:none"><p>Bosqichni tanlang</p><div id="lg"></div><button class="bk" data-a="back" data-v="5">← Orqaga</button></div>
+<div class="stp" data-s="6" style="display:none"><p>Onlayn oʻyin</p><div id="nrow"><div class="row"><button data-a="nh"><b>Xona yaratish</b><small>kod olasiz, doʻstingiz kiritadi</small></button></div><p style="margin:18px 0 10px">yoki kod bilan qoʻshiling</p><div class="row" style="align-items:stretch"><input id="ncode" inputmode="numeric" maxlength="4" placeholder="0000" style="flex:0 1 150px;min-width:0;background:rgba(20,20,28,.8);color:var(--ink);border:1px solid rgba(216,183,101,.5);border-radius:14px;font:inherit;font-size:24px;letter-spacing:.3em;text-align:center;padding:12px 8px"><button data-a="nj" style="flex:0 0 auto;border-radius:14px;padding:12px 22px;font-size:18px">Qoʻshilish</button></div></div><p id="nmsg" style="font-size:16px;line-height:1.5;min-height:24px;margin:16px 0 0"></p><button class="bk" data-a="back" data-v="2">← Orqaga</button></div>
 </div></div>
+<div id="netb" style="position:fixed;left:10px;top:calc(54px + env(safe-area-inset-top,0px));z-index:2;display:none;font-size:12px;background:rgba(10,10,14,.6);border:1px solid rgba(216,183,101,.35);border-radius:10px;padding:4px 9px;pointer-events:none"></div>
 <div id="ld">Modellar yuklanmoqda…</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/fflate.min.js"></script>
@@ -974,5 +977,80 @@ new MutationObserver(showCoach).observe($('menu'),{attributes:true,attributeFilt
 
 try{load();s=newState();histReset(s);say();loop();$('ld').style.opacity=0;setTimeout(()=>$('ld').remove(),700)}
 catch(err){$('ld').textContent='Xatolik: '+err.message+' | '+String(err.stack).split('\n').slice(1,3).join(' ');console.error(err)}
+</script>
+<script>
+/* ===== Onlayn rejim: ikki qurilmadan, xona kodi bilan ===== */
+(()=>{
+const NET={on:false,room:null,id:Math.random().toString(36).slice(2,9),all:[],q:[],rem:0,round:0,code:'',host:false,joined:null,rmL:false,rmR:false,peer:false,off:[],hbT:0,orig:''};
+const el=id=>document.getElementById(id),msg=t=>{el('nmsg').innerHTML=t},badge=t=>{const b=el('netb');b.style.display=t?'block':'none';b.textContent=t||''};
+const upd=()=>{if(NET.on)badge((NET.peer?'🟢 Raqib ulangan':'🔴 Raqib uzildi')+' · xona '+NET.code)};
+const HIDE=['bu','bf','bh','bc'],agBtn=()=>document.querySelector('#end [data-e="again"]'),unBtn=()=>document.querySelector('#end [data-e="undo"]');
+function send(k,x){if(!NET.room)return;const o=Math.max(0,NET.all.length-100);NET.room.emit('net',Object.assign({f:NET.id,k,r:NET.round,o,a:NET.all.slice(o),m:NET.rmL?1:0},x||{})).catch(()=>{})}
+function pump(){if(!NET.on||!NET.q.length)return;
+ try{if(MC.g==='ck'){if(!ckS||ckS.busy||ckS.over)return;const e=NET.q[0],m=ckGen(ckS.b,ckS.t).find(x=>x.path.join()===e.join());NET.q.shift();
+   if(m){NET.rem=1;try{(k3On?k3Play:ckPlay)(m)}finally{NET.rem=0}}}
+  else{if(busy||over||!(started||c2On))return;const e=NET.q[0],m=legal(s).find(x=>x.from===e[0]&&x.to===e[1]);NET.q.shift();
+   if(m){NET.rem=1;try{(c2On?c2Play:play)(m)}finally{NET.rem=0}}}}catch(x){console.error(x)}}
+setInterval(pump,250);
+function beginOnline(){NET.on=true;NET.all=[];NET.q=[];NET.rmL=NET.rmR=false;MC.online=true;MC.bot=true;MC.lv=1;coachOn=false;
+ HIDE.forEach(i=>el(i).style.display='none');upd();go()}
+function restartOnline(){NET.round++;NET.all=[];NET.q=[];NET.rmL=NET.rmR=false;MC.who=MC.who==='w'?'b':'w';
+ const a=agBtn();if(a&&NET.orig)a.textContent=NET.orig;el('end').style.display='none';go()}
+function onMsg(ms){if(ms.sameTab)return;const d=ms.data;if(!d||d.f===NET.id)return;
+ if(d.k==='join'){if(!NET.host)return;
+  if(NET.joined&&NET.joined!==d.f){NET.room.emit('net',{f:NET.id,k:'full',t:d.f}).catch(()=>{});return}
+  NET.joined=d.f;NET.room.emit('net',{f:NET.id,k:'init',t:d.f,g:MC.g,hc:MC.who}).catch(()=>{});if(!NET.on)beginOnline();return}
+ if(d.k==='init'){if(NET.host||NET.on||d.t!==NET.id)return;MC.g=d.g==='ck'?'ck':'chess';MC.who=d.hc==='w'?'b':'w';beginOnline();return}
+ if(d.k==='full'){if(d.t===NET.id){msg('Bu xonada allaqachon ikki kishi bor.');leaveRoom()}return}
+ if(!NET.on||d.r!==NET.round||!Array.isArray(d.a))return;
+ const known=NET.all.length;
+ if(d.o<=known&&d.o+d.a.length>known){for(const e of d.a.slice(known-d.o)){NET.all.push(e);NET.q.push(e)}pump()}
+ if(d.m){NET.rmR=true;if(NET.rmL)restartOnline()}}
+async function leaveRoom(){NET.off.forEach(f=>{try{f()}catch(e){}});NET.off=[];clearInterval(NET.hbT);const r=NET.room;NET.room=null;try{if(r)await r.leave()}catch(e){}}
+async function connect(code){
+ if(!window.claude||!claude.use){msg('Onlayn rejim faqat claude.ai orqali ochilgan sahifada ishlaydi.');return false}
+ try{const R=await claude.use('room');if(!R){msg('Onlayn rejim mavjud emas. claude.ai hisobingizga kirganingizni tekshiring.');return false}
+  const room=await R.join('x'+code);NET.room=room;NET.code=code;NET.peer=false;
+  NET.off=[room.on('net',onMsg,e=>msg('Ulanishda xatolik: '+e.code)),room.onPeers(c=>{NET.peer=c.peers.some(p=>!p.sameTab);upd()})];
+  NET.hbT=setInterval(()=>{if(NET.on)send('hb')},2500);return true}
+ catch(e){msg('Xonaga ulanib boʻlmadi. Birozdan keyin qayta urinib koʻring.');return false}}
+async function hostGo(){menuStep(6);el('nrow').style.display='none';msg('Xona ochilmoqda…');NET.host=true;NET.joined=null;NET.round=0;let ok=false;
+ for(let i=0;i<4&&!ok;i++){const code=String(1000+Math.floor(Math.random()*9000));if(!await connect(code)){NET.host=false;el('nrow').style.display='';return}
+  if(NET.room.peers().some(p=>!p.sameTab))await leaveRoom();else ok=true}
+ if(!ok){msg('Boʻsh xona topilmadi, qayta urinib koʻring.');el('nrow').style.display='';return}
+ msg('Xona kodi<br><b style="font-size:46px;letter-spacing:.22em;color:var(--gold)">'+NET.code+'</b><br>Doʻstingiz Onlayn boʻlimida shu kodni kiritib qoʻshilsin.<br><span style="opacity:.7">Raqib kutilmoqda…</span>')}
+async function joinGo(){const code=el('ncode').value.replace(/\D/g,'');if(code.length!==4){msg('4 xonali kodni kiriting.');return}
+ NET.host=false;NET.joined=null;NET.round=0;msg('Ulanmoqda…');if(!await connect(code))return;const t0=Date.now();
+ const ask=()=>{if(NET.on||!NET.room)return;if(Date.now()-t0>10000){msg('Xona topilmadi yoki host kutmayapti. Kodni tekshiring.');leaveRoom();return}
+  NET.room.emit('net',{f:NET.id,k:'join'}).catch(()=>{});setTimeout(ask,1500)};ask()}
+function netLeave(){if(!NET.on&&!NET.room)return;NET.on=false;NET.host=false;NET.joined=null;NET.round=0;MC.online=false;MC.bot=false;leaveRoom();badge('');
+ HIDE.forEach(i=>el(i).style.display='');try{coachOn=localStorage.getItem('shx_coach')!=='0'}catch(e){coachOn=true}
+ const a=agBtn();if(a&&NET.orig)a.textContent=NET.orig;if(unBtn())unBtn().style.display=''}
+/* mavjud funksiyalarni onlayn rejimga moslash */
+const wrapMv=(name,enc)=>{const f=window[name];window[name]=function(m){if(NET.on&&!NET.rem){NET.all.push(enc(m));send('mv')}return f.apply(this,arguments)}};
+wrapMv('play',m=>[m.from,m.to]);wrapMv('c2Play',m=>[m.from,m.to]);wrapMv('ckPlay',m=>m.path);wrapMv('k3Play',m=>m.path);
+const _k=kickChessBot;kickChessBot=function(ms){if(!NET.on)return _k(ms);status('Raqib yurishini kutmoqda…');try{if(!c2On&&persons.length)thinkOn(persons[s.t==='w'?0:1])}catch(e){}setTimeout(pump,200)};
+const _b=ckBotGo;ckBotGo=function(G0){if(!NET.on)return _b(G0);status('Raqib yurishini kutmoqda…');setTimeout(pump,200)};
+const _c=concl;concl=function(win,st){if(!NET.on)return _c(win,st);
+ showEnd(!win?'draw':win===MC.who?'win':'lose',!win?'Durang':win===MC.who?'Gʻalaba!':'Magʻlubiyat','',0);
+ el('en').style.display='none';if(unBtn())unBtn().style.display='none';const a=agBtn();if(a){if(!NET.orig)NET.orig=a.textContent;a.textContent='Qayta oʻynash (ranglar almashadi)'}};
+const _r=restart;restart=function(){if(!NET.on)_r()};
+const _h=histGo;histGo=function(){if(!NET.on)return _h.apply(this,arguments)};
+const _hi=hint;hint=function(){if(!NET.on)return _hi.apply(this,arguments)};
+const _sm=showMenu;showMenu=function(){netLeave();_sm()};el('bm').onclick=showMenu;
+el('end').addEventListener('click',e=>{if(!NET.on)return;const b=e.target.closest('button');if(!b)return;e.stopImmediatePropagation();const a=b.dataset.e;
+ if(a==='menu'){el('end').style.display='none';showMenu();return}
+ if(a==='again'){NET.rmL=true;send('rm');b.textContent='Raqib javobi kutilmoqda…';if(NET.rmR)restartOnline()}},true);
+const _mc=el('menu').onclick;
+el('menu').onclick=function(e){const b=e.target.closest('button');
+ if(b&&!b.disabled){const a=b.dataset.a,v=b.dataset.v;
+  if(a==='game'||a==='dim'||(a==='mode'&&v!=='online'))MC.online=false;
+  if(a==='mode'&&v==='online'){ac();menuStep(6);el('nrow').style.display='';msg('');return}
+  if(a==='nh'){ac();MC.online=true;menuStep(3);return}
+  if(a==='who'&&MC.online){ac();MC.who=v;hostGo();return}
+  if(a==='nj'){ac();joinGo();return}
+  if(a==='back'&&NET.room&&!NET.on){leaveRoom();NET.host=false;NET.joined=null}}
+ return _mc.call(this,e)};
+})();
 </script>
 </body></html>
